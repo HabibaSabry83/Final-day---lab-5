@@ -1,129 +1,129 @@
 #include <iostream>
+#include <string>
 using namespace std;
 
-class TreeNode {
-public:
-    int data;
-    TreeNode* left;
-    TreeNode* right;
 
-    TreeNode(int val) {
-        data = val;
-        left = nullptr;
-        right = nullptr;
-    }
+//Hash table (chaining)
+class Node {
+public:
+    string key, value;
+    Node* next;
+    Node(string k, string v) : key(k), value(v), next(NULL) {}
 };
 
-//Queue (linked list)
-class QueueNode {
-public:
-    TreeNode* tree;
-    QueueNode* next;
-
-    QueueNode(TreeNode* t) {
-        tree = t;
-        next = nullptr;
-    }
-};
-
-class Queue {
+class HashTable {
 private:
-    QueueNode* front;
-    QueueNode* rear;
-    int count;
-
+    int size;
+    Node** table;
 public:
-    Queue() {
-        front = rear = nullptr;
-        count = 0;
-    }
-
-    ~Queue() {
-        while (!isEmpty())
-            dequeue();
-    }
-
-    bool isEmpty() { return front == nullptr; }
-
-    int size() { return count; }
-
-    void enqueue(TreeNode* t) {
-        QueueNode* n = new QueueNode(t);
-        if (rear == nullptr)
-            front = rear = n;
-        else {
-            rear->next = n;
-            rear = n;
+    HashTable(int size)
+    {
+        this->size = size;
+        table = new Node*[size];
+        for (int i = 0; i < size; i++)
+        {
+           table[i] = NULL;
         }
-        count++;
+
+    }
+    // Key(data)====>HashFunction ====> index
+    int hashFunction(string key) {
+        unsigned long int h = 0;
+        for (char c : key)
+        {
+             h = h * 31 + c;
+        }
+
+        return h % size;
+    }
+    void insert(string key,string value ){
+        //1- Calculate Index
+            int index= hashFunction(key);
+        // check if already exists key to update value(override)
+            Node * current = table[index];
+            while(current != NULL)
+            {
+                if (current->key == key)
+                {
+                    current->value = value;
+                    return;
+                }
+                current =current ->next;
+            }
+        // 2- Create New Node
+            Node *newNode=new Node(key, value);
+        // 3- next of Me --> Point of Prev
+            newNode->next = table[index];
+        // 4- Pointer[index] (Head) point of me
+            table[index]= newNode;
     }
 
-    TreeNode* dequeue() {
-        if (isEmpty()) return nullptr;
-        QueueNode* temp = front;
-        TreeNode* t = temp->tree;
-        front = front->next;
-        if (front == nullptr) rear = nullptr;
-        delete temp;
-        count--;
-        return t;
+    string search(string key ){
+        //1- Calculate Index
+            int index= hashFunction(key);
+        Node * current = table[index];
+        while(current!=NULL){
+            if (current->key == key){
+                return current->value;
+            }
+            current=current->next;
+        }
+        return "key Not Found";
     }
+
+    void display()
+    {
+        for (int i = 0; i < size; i++)
+        {
+            Node* current = table[i];
+            cout << "index " << i << " : ";
+            while (current != NULL)
+            {
+                cout << current->key << "(" << current->value << ") --> ";
+                current = current->next;
+            }
+            cout << endl;
+        }
+    }
+
+    ~ HashTable(){
+        //Wait :)
+         for(int i=0; i<size; i++){
+            Node * current = table[i];
+            while(current!=NULL){
+                Node * temp = current;
+                current=current->next;
+                delete temp;
+            }
+            cout <<endl;
+          }
+        delete [] table;
+    }
+
 };
+int main()
+{
+    HashTable a(10);
+    cout << a.hashFunction("ABCD") <<endl;
+    cout << a.hashFunction("DCBA") <<endl;
+    cout << a.hashFunction("BADC") <<endl;
+    cout << a.hashFunction("AAAA") <<endl;
+    a.insert("name", "Habiba");
+    a.insert("ABCD", "Sabry");
+    a.insert("DCBA", "Mabrouk");
+    a.insert("age", "25");
+    cout << a.search("name")<<endl;
+    cout << a.search("ABCD")<<endl;
+    cout << a.search("DCBA")<<endl;
+    cout << a.search("age")<<endl;
+    a.insert("ABCD", "Mohamed");
+    a.insert("age", "35");
+    cout << a.search("name")<<endl;
+    cout << a.search("ABCD")<<endl;
+    cout << a.search("DCBA")<<endl;
+    cout << a.search("age")<<endl;
 
-///Recursive (DFS)
-int maxDepthDFS(TreeNode* root) {
-    if (root == nullptr)
-        return 0;
-
-    int leftDepth  = maxDepthDFS(root->left);
-    int rightDepth = maxDepthDFS(root->right);
-
-    return 1 + (leftDepth > rightDepth ? leftDepth : rightDepth);
-}
-
-/// Iterative (BFS)
-int maxDepthBFS(TreeNode* root) {
-    if (root == nullptr)
-        return 0;
-
-    Queue q;
-    q.enqueue(root);
-    int depth = 0;
-
-    while (!q.isEmpty()) {
-        int levelSize = q.size();   // no of nodes in the current level
-
-        for (int i = 0; i < levelSize; i++) {
-            TreeNode* curr = q.dequeue();
-
-            if (curr->left)  q.enqueue(curr->left);
-            if (curr->right) q.enqueue(curr->right);
-        }
-        depth++;                    // end level
-    }
-    return depth;
-}
-
-/// delete tree
-void freeTree(TreeNode* root) {
-    if (root == nullptr) return;
-    freeTree(root->left);
-    freeTree(root->right);
-    delete root;
-}
-
-int main() {
-
-    TreeNode* root = new TreeNode(1);
-    root->left = new TreeNode(2);
-    root->right = new TreeNode(3);
-    root->left->left = new TreeNode(4);
-    root->left->right = new TreeNode(5);
-    root->left->left->left = new TreeNode(6);
-
-    cout << "Max Depth (DFS - Recursive) = " << maxDepthDFS(root) << endl;
-    cout << "Max Depth (BFS - Iterative) = " << maxDepthBFS(root) << endl;
-
-    freeTree(root);
+    cout << "Hello world!" << endl;
+    a.display();
     return 0;
 }
